@@ -1,79 +1,43 @@
-"""One temporary store per independent scenario. Never use live payments."""
-import csv
-from importlib.metadata import version
+"""Exercise the public CLI, including a stale backup and a lost reply."""
 import json
 from pathlib import Path
-import platform
-import sqlite3
-import statistics
+import shutil
+import subprocess
 import sys
-from tempfile import TemporaryDirectory
-from time import perf_counter_ns
-
-from embit.psbt import PSBT
-from fixtures import APPROVAL, CASES, candidate
-from intentlock import connect,history,initialize,install,review
+import tempfile
 
 
-def comparisons(raw):
-    try:
-        obj = PSBT.parse(raw)
-    except Exception:
-        return False,False
-    pay = obj.tx.vout[0]
-    return True,(pay.script_pubkey.data.hex()==APPROVAL["payee"] and pay.value==APPROVAL["pay_sat"])
+def demo():
+    with tempfile.TemporaryDirectory() as tmp:
+        local, witness, old = (Path(tmp)/x for x in ("work.db", "witness.db", "old.db"))
+
+        def call(expected, code, *args):
+            cmd = [sys.executable, "intentlock.py", "--local", local, "--witness", witness]
+            cp = subprocess.run(cmd + list(args), capture_output=True, text=True)
+            response = json.loads(cp.stderr if cp.returncode == 2 else cp.stdout)
+            actual = response["result"]
+            if cp.returncode != code or actual != expected:
+                raise RuntimeError((args, response))
+            print(f"{' '.join(args[:2]):22} {actual:13} {response.get('reason', '')}")
+            return response
+
+        call("INITIALIZED", 0, "init")
+        call("INSTALLED", 0, "install", "open", "examples/approval.json")
+        shutil.copy2(local, old)  # All processes closed, no WAL.
+        item = ("batch12", "examples/example.psbt")
+        first = call("MATCH", 0, "check", "review", *item)
+        shutil.copy2(old, local)
+        call("STOP", 2, "check", "retry", *item)
+        restored = call("SYNCED", 0, "recover")
+        if restored["tip"] != first["tip"] or restored["restored"] != 1:
+            raise RuntimeError("Incorrect recovery")
+        call("DUPLICATE", 1, "check", "review", *item)
+        call("REUSED", 1, "check", "retry", *item)
+        audit = call("VERIFIED", 0, "audit")
+        if [e["outcome"] for e in audit["events"]] != ["INSTALLED", "MATCH", "REUSED"]:
+            raise RuntimeError("Unexpected history")
+        print("Restored one event. Verified one original match and no new release.")
 
 
-def measure(folder):
-    observations = []
-    for index,(name,label,kw) in enumerate(CASES+[("repeat",False,{}),("other_id",False,{})]):
-        raw = candidate(**kw) if kw is not None else b"psbt"
-        db = folder/f"case{index}.db"
-        initialize(db)
-        install(db,APPROVAL)
-        approval = APPROVAL["id"]
-        if name in ("repeat","other_id"):
-            if review(db,approval,raw)["result"]!="MATCH":
-                raise RuntimeError("Precondition failed")
-            if name=="other_id":
-                approval = "batch13"
-                install(db,{**APPROVAL,"id":approval})
-        parsed,payee = comparisons(raw)
-        start = perf_counter_ns()
-        rec = review(db,approval,raw)
-        elapsed = perf_counter_ns()-start
-        with connect(db) as con:
-            events,tip = history(con)
-            if rec["chain_tip"]!=tip or events[-1]["result"]!=rec["result"]:
-                raise RuntimeError("Audit mismatch")
-        observations.append(dict(case=name,expect=int(label),parse=int(parsed),recipient=int(payee),
-                                 policy=int(rec["result"]=="MATCH"),reason=rec["result"],
-                                 review_ns=elapsed,candidate_sha256=rec["psbt_sha256"]))
-    return observations
-
-
-def main(folder):
-    folder.mkdir(exist_ok=True)
-    with TemporaryDirectory() as tmp:
-        rows = measure(Path(tmp))
-    with (folder/"observations.csv").open("w",newline="") as f:
-        writer = csv.DictWriter(f,list(rows[0]),lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
-    summary = {key:dict(false_accept=sum(r[key]>r["expect"] for r in rows),
-                        false_reject=sum(r[key]<r["expect"] for r in rows))
-               for key in ("parse","recipient","policy")}
-    summary.update(cases=len(rows),expected_pass=sum(r["expect"] for r in rows),
-                   median_review_ns=statistics.median(r["review_ns"] for r in rows),
-                   embit=version("embit"),sqlite=sqlite3.sqlite_version,
-                   runtime=f"{platform.python_version()} {platform.system()} {platform.machine()}")
-    print(json.dumps(summary,indent=2))
-    (folder/"summary.json").write_text(json.dumps(summary,indent=2)+"\n")
-    (folder/"approval.json").write_text(json.dumps(APPROVAL,indent=2)+"\n")
-    (folder/"example.psbt").write_bytes(candidate())
-    if any(summary["policy"].values()):
-        raise SystemExit("Policy regression")
-
-
-if __name__=="__main__":
-    main(Path(sys.argv[1] if len(sys.argv)>1 else "demo-out"))
+if __name__ == "__main__":
+    demo()

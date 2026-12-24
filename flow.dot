@@ -1,0 +1,18 @@
+digraph restore {
+graph [bgcolor="#F6F8FB" pad=0.32 nodesep=0.36 ranksep=0.44 labelloc=t label="IntentLock    /    Recovery after a local restore\n " fontname="DejaVu Sans Bold" fontsize=18 fontcolor="#172F46"]
+node [shape=box style="rounded,filled" margin="0.21,0.14" color="#BBCBD7" fillcolor="white" fontname="DejaVu Sans" fontsize=12 fontcolor="#16334B"]
+edge [color="#627786" arrowsize=0.72 fontname="DejaVu Sans" fontsize=10 fontcolor="#475969"]
+a [label="Working copy   ·   1 event\nInstall"]
+b [label="Trusted journal   ·   2 events\nInstall → Match"]
+c [label="Compare histories\nNo decision released" color="#CC8837" fillcolor="#FFF1DA"]
+d [label="Recover the exact missing suffix\nReplay policy and verify both copies"]
+e [label="Same request ID\nDUPLICATE" fillcolor="#D4F2E8" color="#52A790"]
+f [label="New request, same approval\nREUSED" fillcolor="#D4F2E8" color="#52A790"]
+g [label="Fork or wrong lineage\nSTOP   /   quarantine" fillcolor="#FCE3E0" color="#CA756D"]
+a -> c
+b -> c
+c -> d [label="  STALE · exact prefix"]
+c -> g [label="  mismatch"]
+d -> e
+d -> f
+}

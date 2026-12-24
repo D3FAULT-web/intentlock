@@ -1,55 +1,64 @@
-# IntentLock
+# IntentLock · restore drill
 
-**Offline PSBT preflight · 2026-12-24-B · Fixture-only prototype**
+**2026-12-25-B · Oky Prasetyo · Offline engineering prototype**
 
-Compare a proposed payment with an independently installed spending intent. Reserve an approval and its outpoint together, or save neither. Designed for a treasury engineering team rehearsing review controls. It has no private keys, wallet integration, signing interface, network listener or broadcast path.
+What happens when a treasury workstation restores yesterday's copy of an approval that was used today? This CLI tests a specific defense. Keep the complete decision journal outside the working copy's restore scope. Refuse reviews until the two histories agree. Recover missing events only from a verified extension of the same history.
 
-![Offline review transaction](diagram.svg)
+**Synthetic Bitcoin PSBTs only.** Never supply wallet data, keys, production approvals or funds. No signing, node queries or broadcast. A MATCH records a lab policy decision. It confers no authority to transfer value.
 
-## Run the lab
+![Recovery paths after a local restore](diagram.svg)
 
-Use Python 3.12 with a fresh environment. Install dependencies in a staging environment before disconnecting. All test scripts generate local data.
+## Run on an isolated Linux host
+
+Start in this directory with CPython 3.12.16 and venv. The private handoff includes a sibling wheels directory for offline installation. If using a source-only checkout, stage the matching audited wheel first or install the pinned source on a connected build host with `python -m pip install --require-hashes -r requirements.txt`. The source build toolchain is outside the offline lock.
 
 ```sh
-python -m venv .venv
+python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install --no-index --no-cache-dir --find-links ../wheels --require-hashes -r requirements.txt
+python -m pip check
 python demo.py
-python -m unittest -v
 ```
 
-The single demo command `python demo.py` runs all 22 labeled cases in temporary stores, checks the resulting audit trail and writes to `demo-out/`. No live assets are involved. To inspect the local CLI using one new disposable database, run the following from this directory.
+The one-command demo runs the CLI in a temporary directory, installs a separate approval, saves a cold copy, matches, rolls back the working file and expects STOP / STALE. It then recovers one event, checks the duplicate request and rejects a fresh request for the same approval. See [captured output](results/demo.txt).
+
+## Operate a persistent drill
+
+Use new, private directories on trusted local storage. Example in Bash, from the same activated environment. Keep paths fixed in the operator's wrapper and outside the submitted data.
+
+```bash
+umask 077
+root=$(mktemp -d)
+mkdir "$root/desk" "$root/custody"
+gate=(python intentlock.py --local "$root/desk/work.db" --witness "$root/custody/log.db")
+"${gate[@]}" init
+"${gate[@]}" install open-1 examples/approval.json
+"${gate[@]}" revoke cancel-1 batch12
+"${gate[@]}" check review-1 batch12 examples/example.psbt || test "$?" = 1
+"${gate[@]}" audit
+"${gate[@]}" recover
+```
+
+Expect CANCELLED then REVOKED. Recovery on a current replica copies zero rows. Use an unused request ID for each new action. Reusing an identical command returns DUPLICATE, never a second MATCH. Conflicting content under that ID stops. IDs are case-sensitive ASCII letters, digits, underscore or hyphen, 1–48 characters. Revocation closes one installed ID, not its outpoint or future IDs. Installation cannot replace an existing approval.
+
+For integration, invoke one command per process with a trusted argument array. Read a single JSON record and require successful process exit **and** top-level result MATCH for a fresh check. Code 0 also covers successful maintenance. Code 1 means no release. Code 2 means stop, including argument errors that may print usage instead of JSON. Treat timeouts, missing replies and any other outcome as uncertain. Inspect audit by request ID before retrying. Historical outcomes are never fresh decisions. Never connect this lab to a signer.
+
+## Evidence
 
 ```sh
-python intentlock.py --db lab.db init
-python intentlock.py --db lab.db install demo-out/approval.json
-python intentlock.py --db lab.db check batch12 demo-out/example.psbt
-python intentlock.py --db lab.db audit
+python -m unittest -v
+python analyze.py | diff -u results/summary.json -
+# In a disposable copy only, replace measurement files
+python bench.py
+python analyze.py
 ```
 
-Repeat the check with the same store to see REUSED. A check consumes its reservation on MATCH. Exit 0 means a completed command or policy match, 1 a recorded refusal, and 2 an input or store error. Treat any ambiguous outcome as a stop. Inspect the ledger before a retry. Never translate a match into automatic permission to sign.
+| State before second submission | Parsed again | Single store MATCH again | Paired MATCH again |
+|---|---:|---:|---:|
+| Current | 40/40 | 0/40 | 0/40 |
+| Working file restored | 40/40 | 40/40 | 0/40 |
+| Both files restored together | 40/40 | 40/40 | 40/40 |
 
-## Scope
+Parsing means decodable only. All 40 local rollbacks stopped before recovery and returned REUSED on retry. **Joint rollback defeats this design.** These are deliberately repeated scenarios. No population rates are estimated. At 128 prior denials median first-check duration was 8.1276 ms paired and 1.0352 ms single. The paired version also recomputes policy and writes two files. This comparison does not isolate the cost of storage alone.
 
-The policy lives in a trusted local store. Its outpoint, input value and script, recipient script and amount, change script and absolute fee cap come from a separate trusted operator. The prototype neither authenticates that operator nor verifies chain state. A candidate can never supply its own approval through the check command.
-
-Only a narrow, canonical unsigned PSBT v0 with implicit version, one input, one witness UTXO, exactly two ordered outputs, version 2 transaction, final sequence, zero locktime and no extra fields is eligible. The three distinct script roles each use a 20-byte witness-v0 program. All values use whole satoshis. The fee must be positive and within the cap. Unsupported but valid wallet formats can be rejected. The cap is absolute. Dust, feerate, ownership, confirmations, actual spendability, policy expiration and upstream compromise are outside this experiment.
-
-## Results
-
-| Control | False accepts out of 19 | False rejects out of 3 |
-|---|---:|---:|
-| Parse only | 18 | 0 |
-| First recipient and amount | 16 | 0 |
-| IntentLock | 0 | 0 |
-
-See [observations](results/observations.csv), [summary](results/summary.json), [design](DESIGN.md) and [evidence](claims.md). Labels describe this specific profile. Two cases start with an existing reservation. The synthetic corpus is intentionally weighted toward violations. In a separate race test, 16 check calls across eight workers produced one match and 15 refusals. An injected database error between reservation and audit rolled back both writes.
-
-## Operations and limitations
-
-- Run on one local host under an isolated OS account with a private directory. Use a separate store per exercise. The installer and reviewer share this trust boundary. Keep candidates separate from trusted JSON. Restrict file inputs to ordinary lab files. The CLI bounds reads and uses a five-second SQLite connection timeout. Isolate parsing under process limits for any future untrusted workload.
-- The transaction starts with BEGIN IMMEDIATE. A uniqueness constraint covers both approval ID and outpoint. Each decision links the previous digest and the canonical record. Payload and policy fingerprints support reconciliation. The audit log contains approval identifiers and outpoints. Keep it private. A linked local log cannot prove integrity against a store administrator or a restored snapshot. Verification costs grow linearly per check.
-- Monitor refusals by reason, write contention, disk space, integrity errors and unexpected repeats. Stop ingestion on uncertainty. Take a consistent SQLite backup offline, store its last sequence and chain tip independently, rehearse restoration in isolation and reconcile reservations before reuse. Never blindly roll back to an earlier store. Roll back code separately after a compatibility test.
-- Before any pilot, add authenticated approvals, independent reconciliation, external audit checkpoints, expiration and revocation, resource isolation, additional wallet compatibility fixtures and independent review. Retest dependency changes and the crash path. Treat a new acceptance format as a new policy version. No production or real-fund use.
-
-Generated fixture data only. No third-party assets are bundled. embit 0.8.0 is installed separately under its own MIT license.
+Read [design and runbook](DESIGN.md), [evidence map](claims.md), [test record](results/tests.txt), [raw trials](results/trials.csv) and [summary](results/summary.json). The December 24 single-store implementation is retained only as a fixture comparator in comparison/single.py without its CLI. Old databases are incompatible. No history migration is implied.

@@ -1,0 +1,9 @@
+init                   INITIALIZED
+install open           INSTALLED
+check review           MATCH
+check retry            STOP          STALE
+recover                SYNCED
+check review           DUPLICATE
+check retry            REUSED
+audit                  VERIFIED
+Restored one event. Verified one original match and no new release.
