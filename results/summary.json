@@ -1,0 +1,20 @@
+{
+  "parse": {
+    "false_accept": 18,
+    "false_reject": 0
+  },
+  "recipient": {
+    "false_accept": 16,
+    "false_reject": 0
+  },
+  "policy": {
+    "false_accept": 0,
+    "false_reject": 0
+  },
+  "cases": 22,
+  "expected_pass": 3,
+  "median_review_ns": 319793.0,
+  "embit": "0.8.0",
+  "sqlite": "3.55.0",
+  "runtime": "3.12.16 Linux x86_64"
+}

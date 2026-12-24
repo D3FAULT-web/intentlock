@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 520" width="1100" height="520" font-family="Arial, sans-serif" fill="#e5eef5">
+<rect width="1100" height="520" fill="#101f30"/>
+<text x="49" y="53" fill="#78ddc4" font-size="16" font-weight="bold" letter-spacing="2">INTENTLOCK    /    OFFLINE PREFLIGHT</text>
+<text x="48" y="111" font-size="43" font-weight="bold">One approval. One outpoint. One match.</text>
+<g fill="#1c3348"><rect x="48" y="160" width="272" height="100" rx="10"/><rect x="48" y="300" width="272" height="100" rx="10"/>
+<rect x="396" y="160" width="330" height="240" rx="10" fill="#183e44" stroke="#78ddc4"/>
+<rect x="800" y="160" width="252" height="100" rx="10"/><rect x="800" y="300" width="252" height="100" rx="10"/></g>
+<g fill="none" stroke="#78ddc4" stroke-width="3">
+<path d="M320 210 H384 m-10 -7 l10 7 -10 7 M320 350 H384 m-10 -7 l10 7 -10 7 M726 210 H788 m-10 -7 l10 7 -10 7 M726 350 H788 m-10 -7 l10 7 -10 7"/></g>
+<g font-size="22" font-weight="bold"><text x="69" y="200">Trusted intent</text><text x="69" y="340">Untrusted PSBT</text>
+<text x="421" y="202" fill="#78ddc4">SQLite transaction</text>
+<text x="823" y="200" fill="#78ddc4">Match</text><text x="823" y="340" fill="#ffbd90">Reject</text></g>
+<g font-size="18" fill="#c4d7e3"><text x="69" y="232">Approval and UTXO record</text><text x="69" y="372">Unsigned candidate bytes</text>
+<text x="421" y="247">01   Check prior use</text><text x="421" y="285">02   Compare input and outputs</text>
+<text x="421" y="323">03   Reserve only on match</text><text x="421" y="361">04   Commit audit record</text>
+<text x="823" y="232">Reservation consumed</text><text x="823" y="372">No new reservation</text></g>
+<path d="M48 439 H1052" stroke="#536579"/>
+<text x="48" y="481" font-size="20">A storage error stops the review. This prototype never signs or broadcasts a transaction.</text></svg>

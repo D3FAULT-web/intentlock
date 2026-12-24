@@ -1,0 +1,11 @@
+{
+  "id": "batch12",
+  "txid": "abababababababababababababababababababababababababababababababab",
+  "index": 3,
+  "source": "00140101010101010101010101010101010101010101",
+  "source_sat": 100000,
+  "payee": "00140202020202020202020202020202020202020202",
+  "pay_sat": 60000,
+  "change": "00140303030303030303030303030303030303030303",
+  "fee_cap": 500
+}

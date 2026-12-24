@@ -1,0 +1,7 @@
+# Design record · 2026-12-24-B
+
+Treasury review teams need to reject a syntactically valid PSBT when it diverges from separately approved intent. Scope is an offline preflight prototype with a deliberately narrow acceptance profile. No real wallet, keys, network, signing, coin selection or broadcast.
+
+An operator installs trusted fixture approvals separately from the untrusted candidate. The SQLite store and its operator are trusted. A candidate may suggest no policy. Require an exact approved outpoint and value from an independent snapshot, exact payment script and amount, a distinct trusted change script, positive change, bounded fee, and a strictly unsigned PSBT v0 profile. A single atomic write transaction must bind the decision to the input bytes and consume both approval and outpoint only on acceptance. A duplicate attempt, missing metadata, malformed record, busy store, crash or ambiguous outcome never grants permission.
+
+Compare parsing alone, a recipient-only rule, and complete policy under independently labeled single and repeated submissions. Acceptance gate: zero false accepts and zero false rejects within supported fixtures, exactly one acceptance in concurrent attempts, and no consumption after rollback. Benchmark local processing, treating timing as indicative. A trusted snapshot is a premise, not proof of on-chain ownership, spendability or current state. This tool makes no signing decisions.
