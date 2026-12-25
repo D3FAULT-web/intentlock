@@ -1,20 +1,48 @@
 {
-  "parse": {
-    "false_accept": 18,
-    "false_reject": 0
+  "current": {
+    "n": 40,
+    "parse2_PARSED": 40,
+    "single2_MATCH": 0,
+    "pair2_MATCH": 0,
+    "pair2_STOP_STALE": 0,
+    "retry_REUSED": 0
   },
-  "recipient": {
-    "false_accept": 16,
-    "false_reject": 0
+  "local_restore": {
+    "n": 40,
+    "parse2_PARSED": 40,
+    "single2_MATCH": 40,
+    "pair2_MATCH": 0,
+    "pair2_STOP_STALE": 40,
+    "retry_REUSED": 40
   },
-  "policy": {
-    "false_accept": 0,
-    "false_reject": 0
+  "joint_restore": {
+    "n": 40,
+    "parse2_PARSED": 40,
+    "single2_MATCH": 40,
+    "pair2_MATCH": 40,
+    "pair2_STOP_STALE": 0,
+    "retry_REUSED": 0
   },
-  "cases": 22,
-  "expected_pass": 3,
-  "median_review_ns": 319793.0,
-  "embit": "0.8.0",
-  "sqlite": "3.55.0",
-  "runtime": "3.12.16 Linux x86_64"
+  "median_ms": {
+    "0": {
+      "single1": 0.356,
+      "pair1": 0.5694,
+      "recovery": 0.5807
+    },
+    "8": {
+      "single1": 0.3736,
+      "pair1": 0.9727,
+      "recovery": 0.8672
+    },
+    "32": {
+      "single1": 0.5509,
+      "pair1": 2.5108,
+      "recovery": 2.1958
+    },
+    "128": {
+      "single1": 1.0352,
+      "pair1": 8.1276,
+      "recovery": 7.8461
+    }
+  }
 }
