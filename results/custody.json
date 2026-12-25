@@ -1,0 +1,43 @@
+{
+  "trials": 160,
+  "first_median_ms": {
+    "0": 76.65,
+    "8": 63.775,
+    "32": 63.763,
+    "128": 79.802
+  },
+  "cases": {
+    "current": {
+      "n": 40,
+      "single2": 0,
+      "pair2": 0,
+      "vault2": 0,
+      "retry_reused": 0,
+      "stops": 0
+    },
+    "desk": {
+      "n": 40,
+      "single2": 40,
+      "pair2": 40,
+      "vault2": 0,
+      "retry_reused": 40,
+      "stops": 40
+    },
+    "vault": {
+      "n": 40,
+      "single2": 0,
+      "pair2": 0,
+      "vault2": 0,
+      "retry_reused": 0,
+      "stops": 40
+    },
+    "all": {
+      "n": 40,
+      "single2": 40,
+      "pair2": 40,
+      "vault2": 40,
+      "retry_reused": 0,
+      "stops": 0
+    }
+  }
+}

@@ -1,3 +1,49 @@
+# IntentLock • Who can rewind a review?
+
+**2026-12-26-B · Oky Prasetyo · Linux engineering prototype**
+
+A treasury desk restores its last backup after a successful synthetic PSBT review. Can it obtain another match? The new CLI puts both journals behind a custodian account and leaves a small receipt on the desk. It checks that receipt inside the ledger transaction. The desk can request a review or catch up. It cannot issue an approval through this interface.
+
+**Fixture use only.** No keys, funds, signing, network queries or broadcast. MATCH is an observation. Never wire it to a signer. The demo runs two processes under one user. For the separate-account design and its limits, read the [operator guide](CUSTODY.md).
+
+```sh
+# Clean checkout on Linux, unprivileged CPython 3.12
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes -r requirements.txt
+python -m pip check
+python custody_demo.py
+```
+
+For the offline kit use `python -m pip install --no-index --no-cache-dir --find-links ../wheels --require-hashes -r requirements.txt` in place of the network install. The [demo transcript](results/custody-demo.txt) ends with a deliberate loss of the authority. The expected final STOP is checked by the demo.
+
+![Desk recovery after a lost decision](custody.svg)
+
+*AI-assisted technical diagram rendered from [Graphviz source](custody.dot).*
+
+### Second MATCH by restore boundary
+
+| Restored before retry | One desk DB | Two desk DBs | Custodian pair + desk receipt |
+|---|---:|---:|---:|
+| Nothing | 0/40 | 0/40 | 0/40 |
+| Desk | 40/40 | 40/40 | 0/40 |
+| Custodian only | 0/40 | 0/40 | 0/40 |
+| Everything | 40/40 | 40/40 | 40/40 |
+
+Desk recovery stopped all 40 attempts, then returned REUSED after a successful sync in each case. A vault rollback with a current receipt stopped both check and sync. **Restoring all evidence still defeats the control.** The two comparators have no vault. Moving the restore boundary is the intervention. Repeated fixtures establish behavior for these traces only.
+
+```sh
+python -m unittest -v
+python custody_report.py | diff -u results/custody.json -
+# In a disposable copy, regenerate the raw CSV and recompute
+python custody_bench.py
+python custody_report.py
+```
+
+See [tests](results/custody-tests.txt), [raw observations](results/custody.csv), [summary](results/custody.json) and [claims](claims.md). The older drill below places only one file outside a local restore. Its joint restore is equivalent to restoring the entire desk in the two-DB comparator above.
+
+---
+
 # IntentLock · restore drill
 
 **2026-12-25-B · Oky Prasetyo · Offline engineering prototype**
