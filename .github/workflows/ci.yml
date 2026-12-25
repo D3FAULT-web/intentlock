@@ -1,0 +1,32 @@
+name: IntentLock CI
+on:
+  push:
+    branches: [main, 'systems/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r requirements.txt
+      - run: python -m pip check
+      - run: python -m unittest -v
+      - run: python demo.py
+      - name: Verify committed measurements
+        run: |
+          python analyze.py > /tmp/intentlock-summary.json
+          diff -u results/summary.json /tmp/intentlock-summary.json
+      - name: Reproduce benchmark with synthetic fixtures
+        run: |
+          python bench.py
+          python analyze.py
