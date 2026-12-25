@@ -1,0 +1,16 @@
+digraph G {
+  graph [bgcolor="#f7fafc" pad="0.28" nodesep=".24" ranksep=".40" fontname="DejaVu Sans" label="INTENTLOCK    /    RESTORE DRILL     •     2026-12-26-B" labelloc="t" fontsize=14 fontcolor="#25415b"]
+  node [shape=box style="rounded,filled" penwidth=0 fontname="DejaVu Sans" fontsize=12 margin=".18,.14" fillcolor="#193955" fontcolor=white]
+  edge [color="#567692" arrowsize=.65 fontname="DejaVu Sans" fontsize=10 fontcolor="#25415b"]
+  desk [label="DESK    /    restored receipt at 1\nCheck the same synthetic PSBT"]
+  gate [label="CUSTODIAN    /    journals at 2\nReplay and compare under lock"]
+  stop [label="STOP    /    desk behind\nNo new event" fillcolor="#9a441e"]
+  sync [label="SYNC    /    advance to 2\nOnly for a proven prefix" fillcolor="#10695e"]
+  retry [label="RETRY    /    same request ID\nDUPLICATE" fillcolor="#10695e"]
+  new [label="RETRY    /    fresh request ID\nREUSED" fillcolor="#10695e"]
+  desk -> gate [label="  bounded JSON"]
+  gate -> stop [label="  1 < 2"]
+  stop -> sync [label="  explicit sync"]
+  sync -> retry
+  sync -> new
+}

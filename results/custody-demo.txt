@@ -1,0 +1,6 @@
+check MATCH seq=2
+check STOP DESK_STALE
+sync SYNCED seq=2
+check DUPLICATE seq=2
+check REUSED seq=3
+sync STOP UNAVAILABLE_OR_INVALID

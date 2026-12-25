@@ -119,7 +119,7 @@ def append(db, rows):
     db.executemany("INSERT INTO events VALUES(?,?,?)", rows)
 
 
-def run(local, witness, op, name=None, key=None, data=None):
+def run(local, witness, op, name=None, key=None, data=None, *, cursor=None):
     local, witness = Path(local), Path(witness)
     require(not local.samefile(witness), "ALIAS")
     # Exiting the inner context commits the witness first. The outer write
@@ -132,6 +132,17 @@ def run(local, witness, op, name=None, key=None, data=None):
         require(copy == rows[:len(copy)], "DIVERGED")
         gap = len(rows) - len(copy)
         info = dict(lineage=ident, seq=len(rows), tip=tip)
+        # Validate the desk position under the same locks as the decision.
+        if cursor is not None:
+            require(ident == cursor["lineage"], "LINEAGE")
+            pos = cursor["seq"]
+            require(type(pos) is int and 0 <= pos <= len(rows), "AHEAD")
+            anchor = rows[pos-1][2] if pos else digest(("intentlock-v2/" + ident).encode())
+            require(cursor["tip"] == anchor, "FORK")
+            require(not gap, "STALE")
+            if op == "sync":
+                return dict(result="SYNCED", advanced=len(rows)-pos, **info)
+            require(pos == len(rows), "DESK_STALE")
         if op == "recover":
             append(work, rows[len(copy):])
             require(load(work, "replica") == (ident, rows), "WRITE_FAILED")

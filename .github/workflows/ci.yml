@@ -30,3 +30,13 @@ jobs:
         run: |
           python bench.py
           python analyze.py
+      - name: Exercise custody CLI and account separation
+        run: |
+          python custody_demo.py
+          python uid_drill.py
+      - name: Check recorded matrix and replay all custody cases
+        run: |
+          python custody_report.py > /tmp/custody-summary.json
+          diff -u results/custody.json /tmp/custody-summary.json
+          python custody_bench.py
+          python custody_report.py
