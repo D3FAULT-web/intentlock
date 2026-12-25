@@ -36,7 +36,8 @@ with TemporaryDirectory(dir="/tmp") as folder:
         pair = [db+"/a", db+"/b"]
         cur = json.loads(vault(f"""import json, ledger, custody
 from fixtures import APPROVAL as p
-pair = {pair!r}
+from pathlib import Path
+pair = list(map(Path, {pair!r}))
 ledger.initialize(*pair)
 print(json.dumps(custody.position(ledger.run(*pair, "install", p["id"], "open", p))))
 """))
